@@ -66,11 +66,9 @@
     font-family:var(--body);font-size:16.5px;line-height:1.4;padding:15px 16px;border-radius:12px;cursor:pointer;
     transition:transform .12s ease,background .16s ease,border-color .16s ease;
   }
-  .opt .dot{width:12px;height:12px;border-radius:50%;margin-top:6px;flex:0 0 auto;background:var(--c);opacity:.55;transition:opacity .16s ease,transform .16s ease}
-  .opt:hover{background:rgba(237,233,255,.09);border-color:rgba(237,233,255,.3);transform:translateX(3px)}
-  .opt:hover .dot{opacity:1;transform:scale(1.25)}
+  .opt:hover{background:rgba(237,233,255,.09);border-color:rgba(237,233,255,.35);transform:translateX(3px)}
   .opt:focus-visible{outline:2px solid var(--m3);outline-offset:3px}
-  .opt.picked{background:color-mix(in srgb,var(--c) 22%,transparent);border-color:var(--c)}
+  .opt.picked{background:rgba(237,233,255,.16);border-color:rgba(237,233,255,.55)}
 
   /* pergunta dos bichos */
   .zoo{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
@@ -98,16 +96,6 @@
   .btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
   .btn:focus-visible{outline:2px solid var(--m3);outline-offset:3px}
   .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
-
-  .rail{margin-top:22px;padding:18px 20px;border:1px solid var(--line);border-radius:var(--r);background:rgba(23,18,51,.5)}
-  .rail-head{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
-  .bar{display:grid;grid-template-columns:34px 1fr 26px;gap:12px;align-items:center;margin-bottom:9px}
-  .bar:last-child{margin-bottom:0}
-  .bar .id{font-family:var(--mono);font-size:12px;color:var(--muted)}
-  .bar .track{height:9px;border-radius:999px;background:rgba(237,233,255,.09);overflow:hidden}
-  .bar .fill{height:100%;width:0%;border-radius:999px;background:var(--c);transition:width .5s cubic-bezier(.2,.8,.2,1)}
-  .bar .val{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
-  .bar.lead .id,.bar.lead .val{color:var(--text)}
 
   .result-kicker{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
   .result-head{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
@@ -138,11 +126,6 @@
   </div>
 
   <main class="card" id="card"></main>
-
-  <section class="rail" id="rail" hidden>
-    <div class="rail-head" id="railHead">Sua afinidade até agora</div>
-    <div id="bars"></div>
-  </section>
 
   <p class="foot">5 metas, 6 perguntas, nenhuma resposta errada</p>
 </div>
@@ -336,12 +319,9 @@ const QUESTIONS = [
   }
 ];
 
-const card=document.getElementById('card'), rail=document.getElementById('rail'),
-      bars=document.getElementById('bars'), railHead=document.getElementById('railHead'),
-      counter=document.getElementById('counter');
+const card=document.getElementById('card'), counter=document.getElementById('counter');
 
-let idx=0, scores=[0,0,0,0,0], firstPick=[], pontos=0;
-const TOTAL_PTS = QUESTIONS.reduce((a,q)=>a+q.peso,0);
+let idx=0, scores=[0,0,0,0,0], firstPick=[];
 
 function shuffle(a){const c=a.slice();for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]];}return c;}
 
@@ -349,23 +329,10 @@ function frame(m){
   return `<div class="frame">${ART[m.bicho]}<img src="fotos/${m.bicho}.jpg" alt="${m.bichoNome}" onerror="this.remove()"></div>`;
 }
 
-function renderBars(final){
-  const base=Math.max(pontos,1);
-  const max=Math.max(...scores);
-  bars.innerHTML=METAS.map((m,i)=>{
-    const pct = final ? scores[i]/TOTAL_PTS*100 : scores[i]/base*100;
-    return `<div class="bar ${scores[i]===max&&scores[i]>0?'lead':''}" style="--c:${m.color}">
-      <span class="id">${m.id}</span>
-      <span class="track"><span class="fill" style="width:${pct}%"></span></span>
-      <span class="val">${scores[i]}</span>
-    </div>`;
-  }).join('');
-}
-
-function reset(){idx=0;scores=[0,0,0,0,0];firstPick=[];pontos=0;renderQuestion();}
+function reset(){idx=0;scores=[0,0,0,0,0];firstPick=[];renderQuestion();}
 
 function start(){
-  counter.textContent='';rail.hidden=true;
+  counter.textContent='';
   card.className='card fade';
   card.innerHTML=`
     <h1>De qual <span class="tint">meta</span> você seria?</h1>
@@ -376,11 +343,10 @@ function start(){
 }
 
 function pick(mi,el,peso){
-  scores[mi]+=peso; pontos+=peso;
+  scores[mi]+=peso;
   if(!firstPick.includes(mi)) firstPick.push(mi);
   el.classList.add('picked');
   card.querySelectorAll('button').forEach(b=>b.disabled=true);
-  rail.hidden=false; renderBars(false);
   setTimeout(()=>{idx++; idx<QUESTIONS.length?renderQuestion():renderResult();},340);
 }
 
@@ -408,15 +374,11 @@ function renderQuestion(){
       <h2 class="question">${q.q}</h2>
       <div class="options">
         ${shuffle(q.opts).map(([mi,txt])=>
-          `<button class="opt" data-meta="${mi}" style="--c:${METAS[mi].color}"><span class="dot"></span><span>${txt}</span></button>`
+          `<button class="opt" data-meta="${mi}"><span>${txt}</span></button>`
         ).join('')}
       </div>`;
     card.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.meta,b,q.peso));
   }
-
-  rail.hidden = idx===0;
-  railHead.textContent='Sua afinidade até agora';
-  if(idx>0) renderBars(false);
 }
 
 function winner(){
@@ -430,9 +392,6 @@ function winner(){
 function renderResult(){
   const m=METAS[winner()];
   counter.textContent='Resultado';
-  railHead.textContent='Placar final das cinco metas';
-  renderBars(true); rail.hidden=false;
-
   card.className='card fade';
   card.innerHTML=`
     <div style="--c:${m.color}">
